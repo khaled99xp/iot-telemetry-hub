@@ -1,0 +1,13 @@
+{
+  "name": "device-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.5.0",
+    "mqtt": "^5.10.4"
+  }
+}

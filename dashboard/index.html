@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --accent: #0d9488;
+      --muted: #475569;
+      --danger: #b91c1c;
+      --border: #e2e8f0;
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(120deg, #eef2ff, #ecfeff);
+      color: var(--text);
+    }
+    .container {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+    h1 { margin-top: 0; }
+    label { display: block; margin: 8px 0 4px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .status { color: var(--muted); margin-top: 8px; }
+    .error { color: var(--danger); }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>IoT Dashboard</h1>
+      <p>Latest telemetry viewer for a single device.</p>
+      <label for="apiBase">API Base URL</label>
+      <input id="apiBase" value="http://localhost:3000" />
+      <label for="apiKey">API Key</label>
+      <input id="apiKey" value="change-this-api-key" />
+      <label for="deviceId">Device ID</label>
+      <input id="deviceId" value="dev-001" />
+      <button id="loadBtn">Load Latest Reading</button>
+      <div class="status" id="status">Ready.</div>
+    </div>
+
+    <div class="card">
+      <h2>Latest</h2>
+      <pre id="output">No data yet.</pre>
+    </div>
+  </div>
+
+  <script>
+    const loadBtn = document.getElementById('loadBtn');
+    const statusEl = document.getElementById('status');
+    const outputEl = document.getElementById('output');
+
+    loadBtn.addEventListener('click', async () => {
+      const apiBase = document.getElementById('apiBase').value.trim();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const deviceId = document.getElementById('deviceId').value.trim();
+
+      if (!apiBase || !apiKey || !deviceId) {
+        statusEl.textContent = 'Missing required input values.';
+        statusEl.className = 'status error';
+        return;
+      }
+
+      statusEl.textContent = 'Loading...';
+      statusEl.className = 'status';
+
+      try {
+        const url = `${apiBase}/readings/latest?deviceId=${encodeURIComponent(deviceId)}`;
+        const res = await fetch(url, { headers: { 'x-api-key': apiKey } });
+        const json = await res.json();
+
+        if (!res.ok) {
+          throw new Error(json.error || `HTTP ${res.status}`);
+        }
+
+        outputEl.textContent = JSON.stringify(json, null, 2);
+        statusEl.textContent = 'Loaded successfully.';
+      } catch (err) {
+        statusEl.textContent = `Failed: ${err.message}`;
+        statusEl.className = 'status error';
+      }
+    });
+  </script>
+</body>
+</html>
