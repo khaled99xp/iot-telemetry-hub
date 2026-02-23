@@ -32,10 +32,12 @@ Get-CimInstance Win32_Process |
   Where-Object { $_.Name -eq 'node.exe' -and ($_.CommandLine -match 'src/server.js' -or $_.CommandLine -match 'src/index.js') } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-$apiOut = Join-Path $apiDir 'api.live.out.log'
-$apiErr = Join-Path $apiDir 'api.live.err.log'
-$simOut = Join-Path $simDir 'sim.live.out.log'
-$simErr = Join-Path $simDir 'sim.live.err.log'
+$logDir = Join-Path $env:TEMP 'iot-telemetry-hub-logs'
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$apiOut = Join-Path $logDir 'api.live.out.log'
+$apiErr = Join-Path $logDir 'api.live.err.log'
+$simOut = Join-Path $logDir 'sim.live.out.log'
+$simErr = Join-Path $logDir 'sim.live.err.log'
 
 Write-Host '[start-all] Starting api-gateway...'
 $apiProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','npm run dev' -WorkingDirectory $apiDir -PassThru -WindowStyle Hidden -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr

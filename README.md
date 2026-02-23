@@ -94,3 +94,9 @@ Tip: use `-NoInstall` with start script if dependencies are already installed:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start-all.ps1 -NoInstall
 ```
+
+## Frontend Demo Video
+
+[![Watch the frontend demo](https://img.youtube.com/vi/YwbunxY-VXg/hqdefault.jpg)](https://youtu.be/YwbunxY-VXg)
+
+Direct link: https://youtu.be/YwbunxY-VXg

@@ -164,9 +164,9 @@
         </div>
       </div>
       <div class="actions">
-        <button id="loadBtn">Load Now</button>
-        <button id="toggleAutoBtn">Start Auto Refresh</button>
-        <button id="exportCsvBtn">Export CSV</button>
+        <button type="button" id="loadBtn">Load Now</button>
+        <button type="button" id="toggleAutoBtn">Start Auto Refresh</button>
+        <button type="button" id="exportCsvBtn">Export CSV</button>
         <span class="pill" id="autoState">auto: off</span>
         <span class="status" id="status">Ready.</span>
       </div>
@@ -404,9 +404,13 @@
       }
     }
 
-    loadBtn.addEventListener("click", safeLoadData);
+    loadBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      safeLoadData();
+    });
 
-    exportCsvBtn.addEventListener("click", () => {
+    exportCsvBtn.addEventListener("click", (event) => {
+      event.preventDefault();
       if (!latestHistoryRows.length) {
         setStatus("No history to export. Load data first.", true);
         return;
@@ -418,7 +422,8 @@
       setStatus("CSV exported successfully.");
     });
 
-    toggleAutoBtn.addEventListener("click", () => {
+    toggleAutoBtn.addEventListener("click", (event) => {
+      event.preventDefault();
       if (timer) {
         clearInterval(timer);
         timer = null;
