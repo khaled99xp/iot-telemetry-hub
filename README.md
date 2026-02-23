@@ -1,4 +1,4 @@
-# IoT Architecture Project
+# IoT Telemetry Hub
 
 A practical end-to-end IoT architecture sample using:
 - Device Simulator (Node.js + MQTT)

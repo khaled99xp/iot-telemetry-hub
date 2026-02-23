@@ -3,124 +3,433 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IoT Dashboard</title>
+  <title>IoT Telemetry Hub Dashboard</title>
   <style>
     :root {
-      --bg: #f4f6f8;
+      --bg: #f5f7fb;
       --panel: #ffffff;
-      --text: #0f172a;
-      --accent: #0d9488;
-      --muted: #475569;
+      --text: #111827;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-strong: #0b5f58;
       --danger: #b91c1c;
       --border: #e2e8f0;
     }
     body {
       margin: 0;
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(120deg, #eef2ff, #ecfeff);
       color: var(--text);
+      background: linear-gradient(135deg, #eef2ff, #f0fdfa);
     }
     .container {
-      max-width: 900px;
+      max-width: 1040px;
       margin: 24px auto;
-      padding: 0 16px;
+      padding: 0 16px 24px;
     }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
       padding: 16px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    h1 { margin-top: 0; }
-    label { display: block; margin: 8px 0 4px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    h1, h2 { margin: 0 0 10px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    label { font-size: 13px; color: #334155; display: block; margin-bottom: 6px; }
     input {
       width: 100%;
       box-sizing: border-box;
-      padding: 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
+      padding: 10px;
       font-size: 14px;
+      outline: none;
+    }
+    input:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
     button {
-      margin-top: 12px;
-      padding: 10px 14px;
       border: none;
       border-radius: 10px;
       background: var(--accent);
       color: white;
+      padding: 10px 14px;
       cursor: pointer;
       font-weight: 600;
     }
-    .status { color: var(--muted); margin-top: 8px; }
+    button:hover { background: var(--accent-strong); }
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      background: #ecfeff;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+      font-size: 12px;
+      padding: 4px 10px;
+    }
+    .status { color: var(--muted); }
     .error { color: var(--danger); }
-    pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #f8fafc;
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fafcff;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .chart-wrap {
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      background: #ffffff;
+      padding: 8px;
+      margin-bottom: 12px;
     }
+    canvas {
+      width: 100%;
+      height: 240px;
+      display: block;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="card">
-      <h1>IoT Dashboard</h1>
-      <p>Latest telemetry viewer for a single device.</p>
-      <label for="apiBase">API Base URL</label>
-      <input id="apiBase" value="http://localhost:3000" />
-      <label for="apiKey">API Key</label>
-      <input id="apiKey" value="change-this-api-key" />
-      <label for="deviceId">Device ID</label>
-      <input id="deviceId" value="dev-001" />
-      <button id="loadBtn">Load Latest Reading</button>
-      <div class="status" id="status">Ready.</div>
+      <h1>IoT Telemetry Hub</h1>
+      <p>Live latest + history view for one device.</p>
+      <div class="grid">
+        <div>
+          <label for="apiBase">API Base URL</label>
+          <input id="apiBase" value="http://localhost:3000" />
+        </div>
+        <div>
+          <label for="apiKey">API Key</label>
+          <input id="apiKey" value="change-this-api-key" />
+        </div>
+        <div>
+          <label for="deviceId">Device ID</label>
+          <input id="deviceId" value="dev-001" />
+        </div>
+        <div>
+          <label for="limit">History Limit</label>
+          <input id="limit" type="number" min="5" max="200" value="20" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="loadBtn">Load Now</button>
+        <button id="toggleAutoBtn">Start Auto Refresh</button>
+        <button id="exportCsvBtn">Export CSV</button>
+        <span class="pill" id="autoState">auto: off</span>
+        <span class="status" id="status">Ready.</span>
+      </div>
     </div>
 
     <div class="card">
-      <h2>Latest</h2>
-      <pre id="output">No data yet.</pre>
+      <h2>Latest Reading</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Temperature</div>
+          <div class="kpi-value" id="tempValue">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Humidity</div>
+          <div class="kpi-value" id="humidityValue">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Pulse</div>
+          <div class="kpi-value" id="pulseValue">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Timestamp</div>
+          <div class="kpi-value" id="tsValue" style="font-size:14px;">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>History</h2>
+      <div class="chart-wrap">
+        <canvas id="trendChart" width="980" height="240"></canvas>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Temp (C)</th>
+              <th>Humidity</th>
+              <th>Pulse</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="4">No data yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    const loadBtn = document.getElementById('loadBtn');
-    const statusEl = document.getElementById('status');
-    const outputEl = document.getElementById('output');
+    const statusEl = document.getElementById("status");
+    const loadBtn = document.getElementById("loadBtn");
+    const toggleAutoBtn = document.getElementById("toggleAutoBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const autoState = document.getElementById("autoState");
+    const historyBody = document.getElementById("historyBody");
+    const trendChart = document.getElementById("trendChart");
 
-    loadBtn.addEventListener('click', async () => {
-      const apiBase = document.getElementById('apiBase').value.trim();
-      const apiKey = document.getElementById('apiKey').value.trim();
-      const deviceId = document.getElementById('deviceId').value.trim();
+    const tempValue = document.getElementById("tempValue");
+    const humidityValue = document.getElementById("humidityValue");
+    const pulseValue = document.getElementById("pulseValue");
+    const tsValue = document.getElementById("tsValue");
 
+    let timer = null;
+    let latestHistoryRows = [];
+
+    function getConfig() {
+      const apiBase = document.getElementById("apiBase").value.trim();
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const deviceId = document.getElementById("deviceId").value.trim();
+      const limit = Math.max(5, Math.min(200, Number(document.getElementById("limit").value || 20)));
       if (!apiBase || !apiKey || !deviceId) {
-        statusEl.textContent = 'Missing required input values.';
-        statusEl.className = 'status error';
+        throw new Error("Missing required inputs.");
+      }
+      return { apiBase, apiKey, deviceId, limit };
+    }
+
+    function setStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.className = isError ? "status error" : "status";
+    }
+
+    function formatTs(ts) {
+      return new Date(ts).toLocaleString();
+    }
+
+    function renderLatest(row) {
+      tempValue.textContent = `${row.tempC} C`;
+      humidityValue.textContent = `${row.humidity} %`;
+      pulseValue.textContent = `${row.pulse} bpm`;
+      tsValue.textContent = formatTs(row.ts);
+    }
+
+    function drawChart(rows) {
+      const ctx = trendChart.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const cssWidth = trendChart.clientWidth || 980;
+      const cssHeight = 240;
+      trendChart.width = Math.floor(cssWidth * dpr);
+      trendChart.height = Math.floor(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+      if (!rows || rows.length < 2) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "13px Segoe UI";
+        ctx.fillText("Not enough points to draw trend.", 12, 24);
         return;
       }
 
-      statusEl.textContent = 'Loading...';
-      statusEl.className = 'status';
+      const points = [...rows].reverse();
+      const temps = points.map((p) => Number(p.tempC));
+      const hums = points.map((p) => Number(p.humidity));
+      const all = temps.concat(hums);
+      let min = Math.min(...all);
+      let max = Math.max(...all);
+      if (min === max) { min -= 1; max += 1; }
+      const pad = 26;
+      const w = cssWidth - pad * 2;
+      const h = cssHeight - pad * 2;
 
-      try {
-        const url = `${apiBase}/readings/latest?deviceId=${encodeURIComponent(deviceId)}`;
-        const res = await fetch(url, { headers: { 'x-api-key': apiKey } });
-        const json = await res.json();
-
-        if (!res.ok) {
-          throw new Error(json.error || `HTTP ${res.status}`);
-        }
-
-        outputEl.textContent = JSON.stringify(json, null, 2);
-        statusEl.textContent = 'Loaded successfully.';
-      } catch (err) {
-        statusEl.textContent = `Failed: ${err.message}`;
-        statusEl.className = 'status error';
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i += 1) {
+        const y = pad + (h / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(pad + w, y);
+        ctx.stroke();
       }
+
+      function toY(v) {
+        const ratio = (v - min) / (max - min);
+        return pad + h - ratio * h;
+      }
+
+      function drawSeries(values, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        values.forEach((v, i) => {
+          const x = pad + (w * i) / (values.length - 1);
+          const y = toY(v);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      drawSeries(temps, "#0f766e");
+      drawSeries(hums, "#2563eb");
+
+      ctx.fillStyle = "#0f766e";
+      ctx.fillRect(pad, 8, 10, 10);
+      ctx.fillStyle = "#334155";
+      ctx.font = "12px Segoe UI";
+      ctx.fillText("Temperature", pad + 14, 17);
+      ctx.fillStyle = "#2563eb";
+      ctx.fillRect(pad + 110, 8, 10, 10);
+      ctx.fillStyle = "#334155";
+      ctx.fillText("Humidity", pad + 124, 17);
+    }
+
+    function renderHistory(rows) {
+      if (!rows || rows.length === 0) {
+        latestHistoryRows = [];
+        historyBody.innerHTML = '<tr><td colspan="4">No history yet.</td></tr>';
+        drawChart([]);
+        return;
+      }
+      latestHistoryRows = rows;
+      historyBody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${formatTs(r.ts)}</td>
+          <td>${r.tempC}</td>
+          <td>${r.humidity}</td>
+          <td>${r.pulse}</td>
+        </tr>
+      `).join("");
+      drawChart(rows);
+    }
+
+    function buildCsv(rows) {
+      const header = ["deviceId", "ts", "tempC", "humidity", "pulse"];
+      const lines = rows.map((r) => [r.deviceId || "", r.ts, r.tempC, r.humidity, r.pulse]
+        .map((v) => {
+          const value = String(v ?? "").replace(/"/g, '""');
+          return `"${value}"`;
+        }).join(","));
+      return [header.join(",")].concat(lines).join("\n");
+    }
+
+    function downloadCsv(filename, content) {
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadData() {
+      const { apiBase, apiKey, deviceId, limit } = getConfig();
+      setStatus("Loading...");
+
+      const latestUrl = `${apiBase}/readings/latest?deviceId=${encodeURIComponent(deviceId)}`;
+      const historyUrl = `${apiBase}/readings/history?deviceId=${encodeURIComponent(deviceId)}&limit=${limit}`;
+      const headers = { "x-api-key": apiKey };
+
+      const [latestRes, historyRes] = await Promise.all([
+        fetch(latestUrl, { headers }),
+        fetch(historyUrl, { headers }),
+      ]);
+
+      const latestJson = await latestRes.json();
+      const historyJson = await historyRes.json();
+
+      if (!latestRes.ok) throw new Error(latestJson.error || `Latest HTTP ${latestRes.status}`);
+      if (!historyRes.ok) throw new Error(historyJson.error || `History HTTP ${historyRes.status}`);
+
+      renderLatest(latestJson);
+      renderHistory(historyJson);
+      setStatus(`Updated at ${new Date().toLocaleTimeString()}`);
+    }
+
+    async function safeLoadData() {
+      try {
+        await loadData();
+      } catch (err) {
+        setStatus(`Failed: ${err.message}`, true);
+      }
+    }
+
+    loadBtn.addEventListener("click", safeLoadData);
+
+    exportCsvBtn.addEventListener("click", () => {
+      if (!latestHistoryRows.length) {
+        setStatus("No history to export. Load data first.", true);
+        return;
+      }
+      const deviceId = document.getElementById("deviceId").value.trim() || "device";
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const csv = buildCsv(latestHistoryRows);
+      downloadCsv(`${deviceId}-history-${stamp}.csv`, csv);
+      setStatus("CSV exported successfully.");
+    });
+
+    toggleAutoBtn.addEventListener("click", () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        autoState.textContent = "auto: off";
+        toggleAutoBtn.textContent = "Start Auto Refresh";
+        return;
+      }
+      safeLoadData();
+      timer = setInterval(safeLoadData, 3000);
+      autoState.textContent = "auto: on (3s)";
+      toggleAutoBtn.textContent = "Stop Auto Refresh";
     });
   </script>
 </body>
